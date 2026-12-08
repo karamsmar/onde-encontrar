@@ -213,8 +213,8 @@ function busca(url,ms){const c=new AbortController();const t=setTimeout(()=>c.ab
 async function porCep(){const d=cep.value.replace(/\D/g,'');if(d.length!==8||/^(\d)\1{7}$/.test(d)){$('res').hidden=true;diz('CEP inválido. Digite os 8 números, por exemplo 13465-020.');return}
   diz('Consultando o CEP…');
   try{
-    if(CFG.googleMapsKey){const g=await busca('https://maps.googleapis.com/maps/api/geocode/json?components=postal_code:'+d+'%7Ccountry:BR&key='+encodeURIComponent(CFG.googleMapsKey),7000).then(r=>r.json()).catch(()=>null);
-      const p=g&&g.results&&g.results[0]&&g.results[0].geometry.location;if(p){define({lat:p.lat,lng:p.lng});return}}
+    if(CFG.googleMapsKey){const p=await (async()=>{await carregaMapa();const {Geocoder}=await google.maps.importLibrary('geocoding');const r=await new Geocoder().geocode({componentRestrictions:{postalCode:d.slice(0,5)+'-'+d.slice(5),country:'BR'}});const x=r.results&&r.results[0];return x&&x.types.includes('postal_code')?x.geometry.location:null})().catch(()=>null);
+      if(p){define({lat:p.lat(),lng:p.lng()});return}}
     const loc=cidadeDoCep(d);if(loc){define({lat:loc.lat,lng:loc.lng,aprox:loc.n});return}
     const r=await busca('https://brasilapi.com.br/api/cep/v2/'+d,7000);if(r.status===404){diz('CEP não encontrado. Confira os números ou busque pela cidade.');abreCidade();return}if(!r.ok)throw 0;const j=await r.json();
     const c=CID.find(x=>x.k===norm(j.city||''));const co=j.location&&j.location.coordinates||{};
