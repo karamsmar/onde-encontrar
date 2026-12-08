@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel — Karamsmar Onde Encontrar</title>
+<link rel="icon" href="../logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--marinho:#0c1a4a;--marinho-2:#14296b;--agua:#1c57b5;--ceu:#e6f1fc;--ouro:#c9952c;--papel:#f5f8fc;--branco:#fff;--tinta:#0e1a3a;--suave:#56637f;--linha:#d5dfee;--alerta:#c2410c;--bom:#17724a}
+*{box-sizing:border-box}html,body{margin:0}[hidden]{display:none!important}
+body{background:var(--papel);color:var(--tinta);font:400 15px/1.5 "Figtree",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+.topo{background:var(--marinho);color:#fff;border-bottom:3px solid var(--ouro)}
+.topo div{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.topo img{height:40px;border-radius:5px}.topo b{font:800 20px "Playfair Display",serif}.topo span{margin-left:auto;font-size:13px;color:#c9d6f0}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 50px;display:grid;gap:18px}
+.cartao{background:var(--branco);border:1px solid var(--linha);border-radius:16px;padding:16px}
+h2{font:800 19px "Playfair Display",serif;margin:0 0 10px}
+.entrar{max-width:420px;margin:40px auto;display:grid;gap:12px}
+.entrar input{height:52px;border:2px solid var(--linha);border-radius:12px;padding:0 14px;font-size:17px;width:100%}
+.btn{height:48px;border:0;border-radius:12px;background:var(--marinho);color:#fff;font-weight:700;padding:0 18px;cursor:pointer}
+.btn.sec{background:none;color:var(--marinho-2);border:1.5px solid var(--marinho-2);height:40px}
+.filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.filtros label{display:grid;gap:4px;font-size:12.5px;font-weight:600;color:var(--suave)}
+.filtros select{height:40px;border:1.5px solid var(--linha);border-radius:10px;padding:0 10px;background:#fff;min-width:150px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--branco);border:1px solid var(--linha);border-radius:14px;padding:12px 14px}
+.kpi small{display:block;color:var(--suave);font-size:12.5px;line-height:1.25;min-height:32px}
+.kpi b{font-size:26px;font-variant-numeric:tabular-nums}
+.kpi.al b{color:var(--alerta)}
+.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+.rol{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--linha);text-align:left;white-space:nowrap}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--suave)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+#mapa{height:520px;border-radius:12px;overflow:hidden;border:1px solid var(--linha)}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--suave);margin-top:8px;align-items:center}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.leg label{display:flex;gap:6px;align-items:center;color:var(--tinta);font-weight:600}
+.pin{width:14px;height:14px;border-radius:50%;background:var(--marinho);border:2px solid #f1cf7a;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.barras{display:flex;align-items:flex-end;gap:3px;height:150px;border-bottom:1px solid var(--linha);padding-top:8px}
+.barras div{flex:1;background:var(--agua);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.eixo{display:flex;justify-content:space-between;font-size:12px;color:var(--suave);margin-top:4px}
+.nota{font-size:13px;color:var(--suave);margin:8px 0 0}
+.msg{color:var(--alerta);margin:0;min-height:20px}
+.ind{display:inline-block;min-width:38px;text-align:center;border-radius:999px;padding:1px 8px;font-weight:700;background:var(--ceu)}
+</style>
+</head>
+<body>
+<header class="topo"><div><img src="../logo.png" alt="Karam's Mar"><b>Painel Onde Encontrar</b><span id="atual"></span></div></header>
+
+<main>
+<form class="cartao entrar" id="entrar" autocomplete="off">
+  <h2>Acesso restrito</h2>
+  <label for="senha">Senha do painel</label>
+  <input id="senha" type="password" autocomplete="current-password" required>
+  <button class="btn" type="submit">Entrar</button>
+  <p class="msg" id="msg" role="alert"></p>
+</form>
+
+<div id="painel" hidden style="display:grid;gap:18px">
+  <div class="cartao filtros">
+    <label>Período<select id="fPer"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="0">Tudo</option></select></label>
+    <label>Produto<select id="fProd"><option value="">Todos</option></select></label>
+    <label>Origem<select id="fOri"><option value="">Todas</option></select></label>
+    <label>Campanha<select id="fCamp"><option value="">Todas</option></select></label>
+    <button class="btn sec" type="button" id="recarregar">Atualizar dados</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="cartao">
+    <h2>Procura versus distribuição</h2>
+    <div id="mapa"></div>
+    <div class="leg">
+      <span><i style="background:#e4572e"></i>Buscas sem loja em até 10 km</span>
+      <span><i style="background:#1c57b5"></i>Buscas com loja em até 10 km</span>
+      <span><i style="background:#0c1a4a;border:2px solid #f1cf7a"></i>Pontos de venda</span>
+      <label><input type="checkbox" id="vLojas" checked>Mostrar lojas</label>
+      <label><input type="checkbox" id="vSo">Só procura sem cobertura</label>
+    </div>
+    <p class="nota">Cada círculo agrupa as buscas de uma área de cerca de 1 km; quanto maior e mais forte, mais buscas. Buscas feitas pela cidade entram no centro da cidade. Clique em um círculo para ver os números.</p>
+  </div>
+
+  <div class="duas">
+    <div class="cartao"><h2>Buscas por dia</h2><div class="barras" id="barras"></div><div class="eixo" id="eixo"></div></div>
+    <div class="cartao"><h2>Por produto</h2><div class="rol"><table id="tProd"></table></div></div>
+  </div>
+
+  <div class="cartao">
+    <h2>Oportunidades comerciais por cidade</h2>
+    <div class="rol"><table id="tOp"></table></div>
+    <p class="nota">Índice de 0 a 100 = 50% volume de buscas (em relação à cidade com mais buscas) + 30% parcela das buscas sem loja em até 10 km + 20% distância média até a loja mais próxima (limitada a 50 km). São buscas, não vendas: o índice mostra onde há procura sem ponto de venda por perto.</p>
+    <button class="btn sec" type="button" id="csvOp">Exportar tabela (CSV)</button>
+  </div>
+
+  <div class="duas">
+    <div class="cartao"><h2>Por origem e campanha</h2><div class="rol"><table id="tCamp"></table></div></div>
+    <div class="cartao"><h2>Lojas com mais cliques em rotas</h2><div class="rol"><table id="tLojas"></table></div></div>
+  </div>
+  <div class="cartao"><button class="btn sec" type="button" id="csvB">Exportar todas as buscas do período (CSV)</button>
+  <p class="nota">Buscas marcadas como teste ficam fora de todos os números.</p></div>
+</div>
+</main>
+
+<script>
+(function(){
+const REG='https://script.google.com/macros/s/AKfycbw7V9E2aW7f4YUVZz4ZnGymIKroMuK4370SWVtZyZqca20VpH9hBtR9Ng569tmPxEBD/exec';
+const $=id=>document.getElementById(id);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const nf=new Intl.NumberFormat('pt-BR'),n1=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
+const pct=(a,b)=>b?Math.round(100*a/b)+'%':'—';
+let senha='',B=[],C=[],LOJAS=[],PROD=[],CFG={},mapa=null,camadas=[],pinos=[],info=null;
+
+$('entrar').addEventListener('submit',async e=>{e.preventDefault();senha=$('senha').value;await carrega()});
+$('recarregar').onclick=carrega;
+
+async function carrega(){$('msg').textContent='Carregando…';
+  try{
+    const r=await fetch(REG,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({t:'admin',k:senha})});
+    const j=await r.json();
+    if(!j.ok){$('msg').textContent='Senha incorreta, ou a senha do painel ainda não foi definida no script.';return}
+    const obj=(cab,l)=>{const o={};cab.forEach((c,i)=>o[c]=l[i]);o.dt=new Date(o.data_hora);return o};
+    B=j.buscas.map(l=>obj(j.cabBuscas,l)).filter(b=>b.origem!=='teste'&&!isNaN(b.dt));
+    C=j.cliques.map(l=>obj(j.cabCliques,l)).filter(b=>b.origem!=='teste'&&!isNaN(b.dt));
+    if(!LOJAS.length){const h=await (await fetch('../index.html',{cache:'no-store'})).text();
+      const d=JSON.parse(h.split('id="dados">')[1].split('<\/script>')[0]);LOJAS=d.stores.filter(s=>!s.inactive&&s.lat!=null);PROD=d.products;
+      const k=h.match(/googleMapsKey:'([^']*)',googleMapId:'([^']*)'/);CFG={key:k?k[1]:'',mapId:k?k[2]:''};
+      PROD.forEach(p=>{const o=el('option','',p.name);o.value=p.slug;$('fProd').append(o)})}
+    opcoes($('fOri'),B.map(b=>b.origem));opcoes($('fCamp'),B.map(b=>b.utm_campaign));
+    $('entrar').hidden=true;$('painel').hidden=false;$('msg').textContent='';
+    $('atual').textContent='Dados lidos em '+new Date().toLocaleString('pt-BR');
+    desenha();
+  }catch(err){$('msg').textContent='Não foi possível ler os dados agora. Tente de novo em instantes.'}
+}
+function opcoes(sel,vals){const at=sel.value;[...sel.options].slice(1).forEach(o=>o.remove());[...new Set(vals.filter(Boolean))].sort().forEach(v=>{const o=el('option','',v);o.value=v;sel.append(o)});sel.value=at}
+['fPer','fProd','fOri','fCamp','vLojas','vSo'].forEach(i=>$(i).addEventListener('change',desenha));
+
+function filtra(L){const dias=+$('fPer').value,ini=dias?Date.now()-dias*864e5:0,p=$('fProd').value,o=$('fOri').value,c=$('fCamp').value;
+  return L.filter(x=>x.dt>=ini&&(!o||x.origem===o)&&(!c||x.utm_campaign===c)&&(!p||x.produtos===undefined||String(x.produtos).split(',').includes(p)))}
+function tabela(t,cab,linhas){t.textContent='';const tr=el('tr');cab.forEach(c=>{const th=el('th',c.n?'n':'',c.t);tr.append(th)});t.append(tr);
+  if(!linhas.length){const r=el('tr'),d=el('td','','Sem dados no período.');d.colSpan=cab.length;r.append(d);t.append(r);return}
+  linhas.forEach(l=>{const r=el('tr');l.forEach((v,i)=>{const d=el('td',cab[i].n?'n':'');if(v instanceof Node)d.append(v);else d.textContent=v;r.append(d)});t.append(r)})}
+function grupo(L,f){const m=new Map();L.forEach(x=>{const k=f(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)});return m}
+const sem10=x=>x.tem_10km!=='sim';
+const media=L=>{const v=L.map(x=>x.mais_proxima_km).filter(x=>x!==''&&x!=null).map(Number).filter(x=>x===x);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+
+function desenha(){
+  const b=filtra(B),c=filtra(C);
+  const ses=new Set(b.map(x=>x.sessao)),sesC=new Set(c.map(x=>x.sessao));
+  const k=$('kpis');k.textContent='';
+  const kp=(t,v,al)=>{const d=el('div','kpi'+(al?' al':''));d.append(el('small','',t),el('b','',v));k.append(d)};
+  kp('Buscas realizadas',nf.format(b.length));kp('Pessoas (sessões) que buscaram',nf.format(ses.size));
+  kp('Buscas com loja em até 10 km',pct(b.filter(x=>!sem10(x)).length,b.length));
+  kp('Sem loja em até 5 km',nf.format(b.filter(x=>x.tem_5km!=='sim').length),1);
+  kp('Sem loja em até 10 km',nf.format(b.filter(sem10).length),1);
+  kp('Sem loja em até 20 km',nf.format(b.filter(x=>x.tem_20km!=='sim').length),1);
+  const m=media(b);kp('Distância média até a loja mais próxima',m==null?'—':n1.format(m)+' km');
+  kp('Cliques no Google Maps',nf.format(c.filter(x=>x.provedor==='google_maps').length));
+  kp('Cliques no Waze',nf.format(c.filter(x=>x.provedor==='waze').length));
+  kp('Sessões que pediram rota',pct([...ses].filter(s=>sesC.has(s)).length,ses.size));
+
+  // por dia
+  const dias=+$('fPer').value||Math.max(1,Math.ceil((Date.now()-Math.min(...b.map(x=>+x.dt),Date.now()))/864e5)+1),N=Math.min(dias,120);
+  const cont=new Array(N).fill(0),hoje=new Date();hoje.setHours(23,59,59,999);
+  b.forEach(x=>{const i=N-1-Math.floor((hoje-x.dt)/864e5);if(i>=0&&i<N)cont[i]++});
+  const mx=Math.max(1,...cont),bar=$('barras');bar.textContent='';cont.forEach((v,i)=>{const d=el('div');d.style.height=(100*v/mx)+'%';const dt=new Date(hoje-(N-1-i)*864e5);d.title=dt.toLocaleDateString('pt-BR')+': '+v+' busca(s)';bar.append(d)});
+  $('eixo').textContent='';$('eixo').append(el('span','',new Date(hoje-(N-1)*864e5).toLocaleDateString('pt-BR')),el('span','','máx. '+mx+' por dia'),el('span','','hoje'));
+
+  // por produto
+  tabela($('tProd'),[{t:'Produto'},{t:'Buscas',n:1},{t:'Sem loja 10 km',n:1},{t:'Lojas',n:1}],PROD.map(p=>{const l=B.length?filtra(B).filter(x=>String(x.produtos).split(',').includes(p.slug)):[];return[p.name,nf.format(l.length),pct(l.filter(sem10).length,l.length),nf.format(LOJAS.filter(s=>s.products.includes(p.slug)).length)]}));
+
+  // oportunidades por cidade
+  const g=[...grupo(b,x=>(x.cidade||'(não identificada)')+'|'+(x.uf||''))].map(([key,l])=>{const[cid,uf]=key.split('|');const s=l.filter(sem10).length,md=media(l);return{cid,uf,n:l.length,s,md,lojas:LOJAS.filter(x=>x.city===cid).length}});
+  const mxn=Math.max(1,...g.map(x=>x.n));g.forEach(x=>{x.ind=Math.round(50*x.n/mxn+30*(x.s/x.n)+20*Math.min(x.md==null?50:x.md,50)/50)});g.sort((a,b)=>b.ind-a.ind||b.n-a.n);
+  window.__op=g;
+  tabela($('tOp'),[{t:'Cidade'},{t:'UF'},{t:'Buscas',n:1},{t:'Sem loja 10 km',n:1},{t:'% sem cobertura',n:1},{t:'Lojas na cidade',n:1},{t:'Dist. média',n:1},{t:'Índice',n:1}],
+    g.slice(0,60).map(x=>[x.cid,x.uf,nf.format(x.n),nf.format(x.s),pct(x.s,x.n),nf.format(x.lojas),x.md==null?'—':n1.format(x.md)+' km',el('span','ind',x.ind)]));
+
+  // origem e campanha
+  tabela($('tCamp'),[{t:'Origem'},{t:'Campanha'},{t:'Buscas',n:1},{t:'Sem loja 10 km',n:1},{t:'Cliques em rota',n:1}],
+    [...grupo(b,x=>(x.origem||'—')+'|'+(x.utm_campaign||'—'))].map(([key,l])=>{const[o,cp]=key.split('|');return[o,cp,l.length,pct(l.filter(sem10).length,l.length),c.filter(x=>(x.origem||'—')===o&&(x.utm_campaign||'—')===cp).length]}).sort((a,b)=>b[2]-a[2]).map(l=>{l[2]=nf.format(l[2]);l[4]=nf.format(l[4]);return l}));
+
+  // lojas
+  tabela($('tLojas'),[{t:'Loja'},{t:'Cidade'},{t:'Google Maps',n:1},{t:'Waze',n:1}],
+    [...grupo(c,x=>x.loja_id)].map(([id,l])=>{const s=LOJAS.find(x=>x.id===id)||{name:id,city:''};return[s.name,s.city,l.filter(x=>x.provedor==='google_maps').length,l.filter(x=>x.provedor==='waze').length]}).sort((a,b)=>(b[2]+b[3])-(a[2]+a[3])).slice(0,20));
+
+  window.__b=b;mapear(b);
+}
+
+/* mapa */
+let carga=null;
+function carregaMapa(){if(!CFG.key)return Promise.reject();if(!carga)carga=new Promise((ok,er)=>{window.__kmAdm=()=>ok();const s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(CFG.key)+'&v=weekly&libraries=marker&loading=async&language=pt-BR&region=BR&callback=__kmAdm';s.onerror=er;document.head.append(s)});return carga}
+async function mapear(b){try{await carregaMapa();const {Map,Circle,InfoWindow}=await google.maps.importLibrary('maps');const {AdvancedMarkerElement}=await google.maps.importLibrary('marker');
+  if(!mapa){mapa=new Map($('mapa'),{mapId:CFG.mapId||'DEMO_MAP_ID',center:{lat:-23.2,lng:-46.9},zoom:8,mapTypeControl:false,streetViewControl:false,clickableIcons:false});info=new InfoWindow()}
+  camadas.forEach(x=>x.setMap(null));camadas=[];pinos.forEach(p=>{p.map=null});pinos=[];
+  const prod=$('fProd').value;
+  if($('vLojas').checked)LOJAS.filter(s=>!prod||s.products.includes(prod)).forEach(s=>{pinos.push(new AdvancedMarkerElement({map:mapa,position:{lat:s.lat,lng:s.lng},content:el('div','pin'),title:s.name+' — '+s.city}))});
+  const cel=[...grupo(b.filter(x=>x.lat_aprox!==''&&x.lng_aprox!==''),x=>(+x.lat_aprox).toFixed(2)+'|'+(+x.lng_aprox).toFixed(2))].map(([k,l])=>{const[la,ln]=k.split('|').map(Number);return{la,ln,l,s:l.filter(sem10).length}});
+  const mx=Math.max(1,...cel.map(x=>x.l.length));
+  cel.forEach(x=>{const semCob=x.s/x.l.length>=0.5;if($('vSo').checked&&!x.s)return;const n=$('vSo').checked?x.s:x.l.length;
+    const c=new Circle({map:mapa,center:{lat:x.la,lng:x.ln},radius:900+5200*Math.sqrt(n/mx),strokeWeight:1,strokeColor:semCob?'#e4572e':'#1c57b5',fillColor:semCob?'#e4572e':'#1c57b5',fillOpacity:.18+.5*(n/mx)});
+    c.addListener('click',()=>{const d=el('div');d.style.cssText='font:14px Figtree,sans-serif;line-height:1.5';const cid=[...new Set(x.l.map(y=>y.cidade).filter(Boolean))].join(', ');
+      const md=media(x.l);[['Região',cid||'—'],['Buscas',x.l.length],['Sem loja em até 10 km',x.s+' ('+pct(x.s,x.l.length)+')'],['Distância média',md==null?'—':n1.format(md)+' km'],
+      ['Mais procurados',PROD.map(p=>[p.name,x.l.filter(y=>String(y.produtos).split(',').includes(p.slug)).length]).sort((a,b)=>b[1]-a[1]).map(p=>p[0]+' '+p[1]).join(' · ')]].forEach(r=>{const p=el('div');p.append(el('b','',r[0]+': '),document.createTextNode(r[1]));d.append(p)});
+      info.setContent(d);info.setPosition(c.getCenter());info.open({map:mapa})});
+    camadas.push(c)});
+}catch(e){$('mapa').textContent='Não foi possível carregar o mapa.'}}
+
+/* exportação */
+function baixa(nome,linhas){const csv='﻿'+linhas.map(l=>l.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=el('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.append(a);a.click();a.remove()}
+$('csvOp').onclick=()=>baixa('oportunidades.csv',[['cidade','uf','buscas','sem_loja_10km','lojas_na_cidade','distancia_media_km','indice']].concat((window.__op||[]).map(x=>[x.cid,x.uf,x.n,x.s,x.lojas,x.md==null?'':x.md.toFixed(1).replace('.',','),x.ind])));
+$('csvB').onclick=()=>{const cab=['data_hora','metodo','cidade','uf','cep5','lat_aprox','lng_aprox','produtos','raio_km','tem_5km','tem_10km','tem_20km','mais_proxima_km','utm_source','utm_medium','utm_campaign','origem'];baixa('buscas.csv',[cab].concat((window.__b||[]).map(x=>cab.map(c=>c==='data_hora'?x.dt.toLocaleString('pt-BR'):x[c]))))};
+})();
+</script>
+</body>
+</html>
