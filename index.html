@@ -226,8 +226,8 @@ function busca(url,ms){const c=new AbortController();const t=setTimeout(()=>c.ab
 async function porCep(){const d=cep.value.replace(/\D/g,'');if(d.length!==8||/^(\d)\1{7}$/.test(d)){$('res').hidden=true;diz('CEP inválido. Digite os 8 números, por exemplo 13465-020.');return}
   diz('Consultando o CEP…');
   try{
-    if(CFG.googleMapsKey){const p=await (async()=>{await carregaMapa();const {Geocoder}=await google.maps.importLibrary('geocoding');const r=await new Geocoder().geocode({componentRestrictions:{postalCode:d.slice(0,5)+'-'+d.slice(5),country:'BR'}});const x=r.results&&r.results[0];return x&&x.types.includes('postal_code')?x.geometry.location:null})().catch(()=>null);
-      if(p){const lc=cidadeDoCep(d);define({lat:p.lat(),lng:p.lng(),m:'cep',cep5:d.slice(0,5),cid:lc?lc.n:'',uf:lc?'SP':''});return}}
+    if(CFG.googleMapsKey){const p=await (async()=>{await carregaMapa();const {Geocoder}=await google.maps.importLibrary('geocoding');const r=await new Geocoder().geocode({componentRestrictions:{postalCode:d.slice(0,5)+'-'+d.slice(5),country:'BR'}});const x=r.results&&r.results[0];if(!x||!x.types.includes('postal_code'))return null;const ac=tp=>{const c=(x.address_components||[]).find(k=>k.types.includes(tp));return c||null};const ci=ac('administrative_area_level_2')||ac('locality'),es=ac('administrative_area_level_1');return{loc:x.geometry.location,cid:ci?ci.long_name:'',uf:es?es.short_name:''}})().catch(()=>null);
+      if(p){const lc=cidadeDoCep(d);define({lat:p.loc.lat(),lng:p.loc.lng(),m:'cep',cep5:d.slice(0,5),cid:lc?lc.n:p.cid,uf:lc?'SP':p.uf});return}}
     const loc=cidadeDoCep(d);if(loc){define({lat:loc.lat,lng:loc.lng,aprox:loc.n,m:'cep',cep5:d.slice(0,5),cid:loc.n,uf:'SP'});return}
     const r=await busca('https://brasilapi.com.br/api/cep/v2/'+d,7000);if(r.status===404){diz('CEP não encontrado. Confira os números ou busque pela cidade.');abreCidade();return}if(!r.ok)throw 0;const j=await r.json();
     const c=CID.find(x=>x.k===norm(j.city||''));const co=j.location&&j.location.coordinates||{};
