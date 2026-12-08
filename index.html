@@ -77,7 +77,6 @@ h1 em{font-style:normal;color:var(--ouro-2)}
   <div class="onde">
     <div class="passo" style="margin:0"><b><label for="cep">Onde você está?</label></b></div>
     <div class="campo"><input id="cep" inputmode="numeric" placeholder="Digite seu CEP" maxlength="9" autocomplete="postal-code"></div>
-    <button type="button" class="gps" id="geo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>Usar minha localização</button>
     <button type="button" class="alt" id="alt" aria-expanded="false" aria-controls="cx">Buscar por cidade</button>
     <div class="campo" id="cx" hidden>
       <input id="cidade" placeholder="Digite sua cidade" aria-label="Cidade" aria-autocomplete="list" aria-controls="sug">
@@ -223,17 +222,12 @@ async function porCep(){const d=cep.value.replace(/\D/g,'');if(d.length!==8||/^(
     else{diz('Não conseguimos localizar este CEP. Busque pela cidade.');abreCidade()}}
   catch(e){$('res').hidden=true;diz('Ainda não encontramos lojas próximas a este CEP. Confira os números ou busque pela cidade.');abreCidade()}}
 
-/* geolocalização */
-$('geo').onclick=()=>{const nao=t=>{diz(t);abreCidade()};if(!navigator.geolocation){nao('Seu navegador não informou a localização. Digite o CEP ou a cidade.');return}diz('Buscando sua localização…');
-  navigator.geolocation.getCurrentPosition(p=>{ci.value='';cep.value='';define({lat:p.coords.latitude,lng:p.coords.longitude})},
-  e=>nao(e.code===1?'Localização não autorizada. Sem problema: digite o CEP ou a cidade.':'Não conseguimos obter sua localização. Digite o CEP ou a cidade.'),{timeout:9000,maximumAge:300000})};
-
 function diz(t){$('msg').textContent=t||''}
 function define(o){origem=o;diz('');limite=PASSO;mostra();$('res').scrollIntoView({behavior:'smooth',block:'start'})}
 $('f').addEventListener('submit',e=>{e.preventDefault();
   if(cep.value){porCep();return}
   const q=norm(ci.value);const c=q&&(CID.find(x=>x.k===q)||CID.filter(x=>x.k.startsWith(q))[0]);
-  if(c){pega(c)}else if(q){diz('Não encontramos essa cidade. Confira a grafia.')}else{diz('Digite seu CEP para ver as lojas próximas.');cep.focus()}});
+  if(c){pega(c)}else if(q){diz('Não encontramos essa cidade. Confira a grafia.')}else{diz('Digite seu CEP ou busque pela cidade para ver as lojas próximas.');cep.focus()}});
 
 /* distância */
 function km(a,b){const R=6371,r=Math.PI/180,x=(b.lat-a.lat)*r,y=(b.lng-a.lng)*r;const h=Math.sin(x/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
