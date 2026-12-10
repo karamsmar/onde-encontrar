@@ -47,6 +47,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .eixo{display:flex;justify-content:space-between;font-size:12px;color:var(--suave);margin-top:4px}
 .nota{font-size:13px;color:var(--suave);margin:8px 0 0}
 .msg{color:var(--alerta);margin:0;min-height:20px}
+.gera{display:grid;gap:8px;margin:14px 0;padding:12px;background:var(--papel);border-radius:12px}
+.gera label{font-weight:700;font-size:14px}.gera .linha{display:flex;gap:8px;flex-wrap:wrap}
+.gera input,.gera select{height:40px;border:1.5px solid var(--linha);border-radius:10px;padding:0 10px;background:#fff;min-width:200px;flex:1}
+.gera code{font-size:13.5px;word-break:break-all;color:var(--marinho-2);min-height:20px}
 .ind{display:inline-block;min-width:38px;text-align:center;border-radius:999px;padding:1px 8px;font-weight:700;background:var(--ceu)}
 </style>
 </head>
@@ -98,6 +102,20 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <button class="btn sec" type="button" id="csvOp">Exportar tabela (CSV)</button>
   </div>
 
+  <div class="cartao">
+    <h2>Influenciadores</h2>
+    <div class="rol"><table id="tInf"></table></div>
+    <p class="nota">Visitas = pessoas que abriram o link do influenciador. Buscaram = quantas dessas pessoas fizeram ao menos uma busca. Pediram rota = quantas clicaram em Google Maps ou Waze. A mesma pessoa em outro aparelho, ou em outro dia, conta de novo.</p>
+    <div class="gera">
+      <label for="gNome">Criar link para um influenciador</label>
+      <div class="linha"><input id="gNome" placeholder="Nome ou @ do influenciador" autocomplete="off">
+      <select id="gProd"><option value="">Todos os produtos</option></select>
+      <button class="btn sec" type="button" id="gCopia">Copiar link</button></div>
+      <code id="gLink"></code>
+    </div>
+    <button class="btn sec" type="button" id="csvInf">Exportar relatório (CSV)</button>
+  </div>
+
   <div class="duas">
     <div class="cartao"><h2>Por origem e campanha</h2><div class="rol"><table id="tCamp"></table></div></div>
     <div class="cartao"><h2>Lojas com mais cliques em rotas</h2><div class="rol"><table id="tLojas"></table></div></div>
@@ -114,7 +132,7 @@ const $=id=>document.getElementById(id);
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 const nf=new Intl.NumberFormat('pt-BR'),n1=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
 const pct=(a,b)=>b?Math.round(100*a/b)+'%':'—';
-let senha='',B=[],C=[],LOJAS=[],PROD=[],CFG={},mapa=null,camadas=[],pinos=[],info=null;
+let senha='',B=[],C=[],V=[],LOJAS=[],PROD=[],CFG={},mapa=null,camadas=[],pinos=[],info=null;
 
 $('entrar').addEventListener('submit',async e=>{e.preventDefault();senha=$('senha').value;await carrega()});
 $('recarregar').onclick=carrega;
@@ -126,12 +144,13 @@ async function carrega(){$('msg').textContent='Carregando…';
     if(!j.ok){$('msg').textContent='Senha incorreta, ou a senha do painel ainda não foi definida no script.';return}
     const obj=(cab,l)=>{const o={};cab.forEach((c,i)=>o[c]=l[i]);o.dt=new Date(o.data_hora);return o};
     B=j.buscas.map(l=>obj(j.cabBuscas,l)).filter(b=>b.origem!=='teste'&&!isNaN(b.dt));
-    C=j.cliques.map(l=>obj(j.cabCliques,l)).filter(b=>b.origem!=='teste'&&!isNaN(b.dt));
+    const tudo=j.cliques.map(l=>obj(j.cabCliques,l)).filter(b=>b.origem!=='teste'&&!isNaN(b.dt));
+    C=tudo.filter(x=>x.provedor!=='visita');V=tudo.filter(x=>x.provedor==='visita');
     if(!LOJAS.length){const h=await (await fetch('../index.html',{cache:'no-store'})).text();
       const d=JSON.parse(h.split('id="dados">')[1].split('<\/script>')[0]);LOJAS=d.stores.filter(s=>!s.inactive&&s.lat!=null);PROD=d.products;
       const k=h.match(/googleMapsKey:'([^']*)',googleMapId:'([^']*)'/);CFG={key:k?k[1]:'',mapId:k?k[2]:''};
-      PROD.forEach(p=>{const o=el('option','',p.name);o.value=p.slug;$('fProd').append(o)})}
-    opcoes($('fOri'),B.map(b=>b.origem));opcoes($('fCamp'),B.map(b=>b.utm_campaign));
+      PROD.forEach(p=>{const o=el('option','',p.name);o.value=p.slug;$('fProd').append(o);const o2=el('option','',p.name);o2.value=p.slug;$('gProd').append(o2)})}
+    opcoes($('fOri'),B.concat(V).map(b=>b.origem));opcoes($('fCamp'),B.concat(V).map(b=>b.utm_campaign));
     $('entrar').hidden=true;$('painel').hidden=false;$('msg').textContent='';
     $('atual').textContent='Dados lidos em '+new Date().toLocaleString('pt-BR');
     desenha();
@@ -150,10 +169,11 @@ const sem10=x=>x.tem_10km!=='sim';
 const media=L=>{const v=L.map(x=>x.mais_proxima_km).filter(x=>x!==''&&x!=null).map(Number).filter(x=>x===x);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
 
 function desenha(){
-  const b=filtra(B),c=filtra(C);
+  const b=filtra(B),c=filtra(C),v=filtra(V);
   const ses=new Set(b.map(x=>x.sessao)),sesC=new Set(c.map(x=>x.sessao));
   const k=$('kpis');k.textContent='';
   const kp=(t,v,al)=>{const d=el('div','kpi'+(al?' al':''));d.append(el('small','',t),el('b','',v));k.append(d)};
+  kp('Visitas ao site',nf.format(new Set(v.map(x=>x.sessao)).size));
   kp('Buscas realizadas',nf.format(b.length));kp('Pessoas (sessões) que buscaram',nf.format(ses.size));
   kp('Buscas com loja em até 10 km',pct(b.filter(x=>!sem10(x)).length,b.length));
   kp('Sem loja em até 5 km',nf.format(b.filter(x=>x.tem_5km!=='sim').length),1);
@@ -180,6 +200,17 @@ function desenha(){
   window.__op=g;
   tabela($('tOp'),[{t:'Cidade'},{t:'UF'},{t:'Buscas',n:1},{t:'Sem loja 10 km',n:1},{t:'% sem cobertura',n:1},{t:'Lojas na cidade',n:1},{t:'Dist. média',n:1},{t:'Índice',n:1}],
     g.slice(0,60).map(x=>[x.cid,x.uf,nf.format(x.n),nf.format(x.s),pct(x.s,x.n),nf.format(x.lojas),x.md==null?'—':n1.format(x.md)+' km',el('span','ind',x.ind)]));
+
+  // influenciadores
+  const ehInf=x=>x.origem==='influenciador'&&x.utm_campaign;
+  const nomes=[...new Set(b.concat(c,v).filter(ehInf).map(x=>x.utm_campaign))];
+  const inf=nomes.map(n=>{const vb=b.filter(x=>ehInf(x)&&x.utm_campaign===n),vc=c.filter(x=>ehInf(x)&&x.utm_campaign===n),vv=v.filter(x=>ehInf(x)&&x.utm_campaign===n);
+    const pv=new Set(vv.map(x=>x.sessao).concat(vb.map(x=>x.sessao))),pb=new Set(vb.map(x=>x.sessao)),pc=new Set(vc.map(x=>x.sessao));
+    const cid=[...grupo(vb.filter(x=>x.cidade),x=>x.cidade)].sort((a,b)=>b[1].length-a[1].length).slice(0,3).map(x=>x[0]).join(', ');
+    return{n,vis:pv.size,bus:pb.size,nb:vb.length,rot:pc.size,sem:vb.filter(sem10).length,cid}}).sort((a,b)=>b.vis-a.vis||b.nb-a.nb);
+  window.__inf=inf;
+  tabela($('tInf'),[{t:'Influenciador'},{t:'Visitas',n:1},{t:'Buscaram',n:1},{t:'% que buscou',n:1},{t:'Buscas',n:1},{t:'Pediram rota',n:1},{t:'Buscas sem loja 10 km',n:1},{t:'Principais cidades'}],
+    inf.map(x=>[x.n,nf.format(x.vis),nf.format(x.bus),pct(x.bus,x.vis),nf.format(x.nb),nf.format(x.rot),nf.format(x.sem),x.cid||'—']));
 
   // origem e campanha
   tabela($('tCamp'),[{t:'Origem'},{t:'Campanha'},{t:'Buscas',n:1},{t:'Sem loja 10 km',n:1},{t:'Cliques em rota',n:1}],
@@ -210,6 +241,13 @@ async function mapear(b){try{await carregaMapa();const {Map,Circle,InfoWindow}=a
       info.setContent(d);info.setPosition(c.getCenter());info.open({map:mapa})});
     camadas.push(c)});
 }catch(e){$('mapa').textContent='Não foi possível carregar o mapa.'}}
+
+/* gerador de link de influenciador */
+function slug(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30)}
+function link(){const n=slug($('gNome').value),p=$('gProd').value;const base=location.origin+location.pathname.replace(/admin\/?(index\.html)?$/,'');$('gLink').textContent=n?base+'?i='+n+(p?'#'+p:''):'';return $('gLink').textContent}
+$('gNome').addEventListener('input',link);$('gProd').addEventListener('change',link);
+$('gCopia').onclick=()=>{const l=link();if(!l)return;navigator.clipboard.writeText(l).then(()=>{$('gCopia').textContent='Copiado';setTimeout(()=>$('gCopia').textContent='Copiar link',1500)}).catch(()=>{})};
+$('csvInf').onclick=()=>baixa('influenciadores.csv',[['influenciador','visitas','pessoas_que_buscaram','buscas','pessoas_que_pediram_rota','buscas_sem_loja_10km','principais_cidades']].concat((window.__inf||[]).map(x=>[x.n,x.vis,x.bus,x.nb,x.rot,x.sem,x.cid])));
 
 /* exportação */
 function baixa(nome,linhas){const csv='﻿'+linhas.map(l=>l.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=el('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.append(a);a.click();a.remove()}

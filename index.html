@@ -185,10 +185,14 @@ const guarda={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
 const SES=guarda.get('km_s')||(()=>{const s=Math.random().toString(36).slice(2,12)+Date.now().toString(36);guarda.set('km_s',s);return s})();
 const UTM=(()=>{let u={};try{u=JSON.parse(guarda.get('km_u')||'{}')}catch(e){}
   ['source','medium','campaign','content','term'].forEach(k=>{const v=QS.get('utm_'+k);if(v)u[k]=v.slice(0,60)});
-  if(!u.o){const ua=navigator.userAgent,r=document.referrer,s=(u.source||'').toLowerCase();
-    u.o=QS.has('teste')?'teste':/instagram/i.test(ua+' '+s+' '+r)?'instagram':/FBAN|FBAV|facebook|fb\.com/i.test(ua+' '+s+' '+r)?'facebook':/google/i.test(s+' '+r)?'google':(QS.get('o')==='qr'||/qr/.test(s))?'qrcode':/karamsmar\.com/i.test(r)?'site':r?'outros':'direto'}
+  const ua=navigator.userAgent,r=document.referrer,s=(u.source||'').toLowerCase();
+  const app=/instagram/i.test(ua+' '+s+' '+r)?'instagram':/FBAN|FBAV|facebook|fb\.com/i.test(ua+' '+s+' '+r)?'facebook':/tiktok|musical_ly|bytedance/i.test(ua+' '+s+' '+r)?'tiktok':/google/i.test(s+' '+r)?'google':'';
+  const inf=(QS.get('i')||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30);
+  if(inf){u.campaign=inf;u.medium='influenciador';if(!u.source)u.source=app||'link';u.o=QS.has('teste')?'teste':'influenciador'}
+  if(!u.o){u.o=QS.has('teste')?'teste':app?app:(QS.get('o')==='qr'||/qr/.test(s))?'qrcode':/karamsmar\.com/i.test(r)?'site':r?'outros':'direto'}
   guarda.set('km_u',JSON.stringify(u));return u})();
 function envia(o){try{fetch(REG,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({s:SES,us:UTM.source||'',um:UTM.medium||'',uc:UTM.campaign||'',uo:UTM.content||'',ut:UTM.term||'',o:UTM.o},o))}).catch(()=>{})}catch(e){}}
+if(!guarda.get('km_v')){guarda.set('km_v','1');envia({t:'clique',l:'(visita)',v:'visita'})}
 function registraBusca(L){const lat=+origem.lat.toFixed(2),lng=+origem.lng.toFixed(2),p=[...sel].sort().join(',');const k=lat+'|'+lng+'|'+p;
   let ja=[];try{ja=JSON.parse(guarda.get('km_j')||'[]')}catch(e){} if(ja.includes(k))return;ja.push(k);guarda.set('km_j',JSON.stringify(ja.slice(-40)));
   const n=L.length?L[0].d:null;
