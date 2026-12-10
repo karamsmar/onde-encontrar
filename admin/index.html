@@ -103,9 +103,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   </div>
 
   <div class="cartao">
-    <h2>Influenciadores</h2>
+    <h2>Ranking de visitas: Karamsmar e influenciadores</h2>
     <div class="rol"><table id="tInf"></table></div>
-    <p class="nota">Visitas = pessoas que abriram o link do influenciador. Buscaram = quantas dessas pessoas fizeram ao menos uma busca. Pediram rota = quantas clicaram em Google Maps ou Waze. A mesma pessoa em outro aparelho, ou em outro dia, conta de novo.</p>
+    <p class="nota">“Karamsmar (link geral)” reúne todos os acessos que não vieram de link de influenciador. % das visitas = parcela de todas as visitas do período que cada um trouxe. Visitas = pessoas que abriram o link. Buscaram = quantas dessas pessoas fizeram ao menos uma busca. Pediram rota = quantas clicaram em Google Maps ou Waze. A mesma pessoa em outro aparelho, ou em outro dia, conta de novo. Até 10/12/2026 o site só registrava buscas, então cada busca desse período conta como uma visita da Karamsmar.</p>
     <div class="gera">
       <label for="gNome">Criar link para um influenciador</label>
       <div class="linha"><input id="gNome" placeholder="Nome ou @ do influenciador" autocomplete="off">
@@ -170,10 +170,27 @@ const media=L=>{const v=L.map(x=>x.mais_proxima_km).filter(x=>x!==''&&x!=null).m
 
 function desenha(){
   const b=filtra(B),c=filtra(C),v=filtra(V);
+  // influenciadores e Karamsmar (link geral)
+  const ehInf=x=>x.origem==='influenciador'&&x.utm_campaign;
+  const cids=L=>[...grupo(L.filter(x=>x.cidade),x=>x.cidade)].sort((a,b)=>b[1].length-a[1].length).slice(0,3).map(x=>x[0]).join(', ');
+  const nomes=[...new Set(b.concat(c,v).filter(ehInf).map(x=>x.utm_campaign))];
+  const inf=nomes.map(n=>{const vb=b.filter(x=>ehInf(x)&&x.utm_campaign===n),vc=c.filter(x=>ehInf(x)&&x.utm_campaign===n),vv=v.filter(x=>ehInf(x)&&x.utm_campaign===n);
+    const pv=new Set(vv.map(x=>x.sessao).concat(vb.map(x=>x.sessao))),pb=new Set(vb.map(x=>x.sessao)),pc=new Set(vc.map(x=>x.sessao));
+    return{n,vis:pv.size,bus:pb.size,nb:vb.length,rot:pc.size,sem:vb.filter(sem10).length,cid:cids(vb)}});
+  // Antes de 10/12/2026 o site só registrava buscas: cada busca dessa fase conta como uma visita da Karamsmar.
+  const CORTE=new Date('2026-12-10T12:00:00Z');
+  const kb=b.filter(x=>!ehInf(x)),kc=c.filter(x=>!ehInf(x)),kv=v.filter(x=>!ehInf(x)),ant=kb.filter(x=>x.dt<CORTE),dep=kb.filter(x=>x.dt>=CORTE);
+  const kar={n:'Karamsmar (link geral)',vis:ant.length+new Set(kv.map(x=>x.sessao).concat(dep.map(x=>x.sessao))).size,bus:ant.length+new Set(dep.map(x=>x.sessao)).size,nb:kb.length,rot:new Set(kc.map(x=>x.sessao)).size,sem:kb.filter(sem10).length,cid:cids(kb)};
+  const rank=[kar].concat(inf).sort((a,b)=>b.vis-a.vis||b.nb-a.nb),totVis=rank.reduce((s,x)=>s+x.vis,0);
+  rank.forEach((x,i)=>{x.pos=i+1;x.part=totVis?x.vis/totVis:0});
+  window.__inf=rank;
+  tabela($('tInf'),[{t:'#',n:1},{t:'Quem trouxe'},{t:'Visitas',n:1},{t:'% das visitas',n:1},{t:'Buscaram',n:1},{t:'% que buscou',n:1},{t:'Buscas',n:1},{t:'Pediram rota',n:1},{t:'Buscas sem loja 10 km',n:1},{t:'Principais cidades'}],
+    rank.map(x=>[x.pos,x.n,nf.format(x.vis),el('span','ind',totVis?n1.format(100*x.part)+'%':'—'),nf.format(x.bus),pct(x.bus,x.vis),nf.format(x.nb),nf.format(x.rot),nf.format(x.sem),x.cid||'—']));
+
   const ses=new Set(b.map(x=>x.sessao)),sesC=new Set(c.map(x=>x.sessao));
   const k=$('kpis');k.textContent='';
   const kp=(t,v,al)=>{const d=el('div','kpi'+(al?' al':''));d.append(el('small','',t),el('b','',v));k.append(d)};
-  kp('Visitas ao site',nf.format(new Set(v.map(x=>x.sessao)).size));
+  kp('Visitas ao site',nf.format(totVis));
   kp('Buscas realizadas',nf.format(b.length));kp('Pessoas (sessões) que buscaram',nf.format(ses.size));
   kp('Buscas com loja em até 10 km',pct(b.filter(x=>!sem10(x)).length,b.length));
   kp('Sem loja em até 5 km',nf.format(b.filter(x=>x.tem_5km!=='sim').length),1);
@@ -200,17 +217,6 @@ function desenha(){
   window.__op=g;
   tabela($('tOp'),[{t:'Cidade'},{t:'UF'},{t:'Buscas',n:1},{t:'Sem loja 10 km',n:1},{t:'% sem cobertura',n:1},{t:'Lojas na cidade',n:1},{t:'Dist. média',n:1},{t:'Índice',n:1}],
     g.slice(0,60).map(x=>[x.cid,x.uf,nf.format(x.n),nf.format(x.s),pct(x.s,x.n),nf.format(x.lojas),x.md==null?'—':n1.format(x.md)+' km',el('span','ind',x.ind)]));
-
-  // influenciadores
-  const ehInf=x=>x.origem==='influenciador'&&x.utm_campaign;
-  const nomes=[...new Set(b.concat(c,v).filter(ehInf).map(x=>x.utm_campaign))];
-  const inf=nomes.map(n=>{const vb=b.filter(x=>ehInf(x)&&x.utm_campaign===n),vc=c.filter(x=>ehInf(x)&&x.utm_campaign===n),vv=v.filter(x=>ehInf(x)&&x.utm_campaign===n);
-    const pv=new Set(vv.map(x=>x.sessao).concat(vb.map(x=>x.sessao))),pb=new Set(vb.map(x=>x.sessao)),pc=new Set(vc.map(x=>x.sessao));
-    const cid=[...grupo(vb.filter(x=>x.cidade),x=>x.cidade)].sort((a,b)=>b[1].length-a[1].length).slice(0,3).map(x=>x[0]).join(', ');
-    return{n,vis:pv.size,bus:pb.size,nb:vb.length,rot:pc.size,sem:vb.filter(sem10).length,cid}}).sort((a,b)=>b.vis-a.vis||b.nb-a.nb);
-  window.__inf=inf;
-  tabela($('tInf'),[{t:'Influenciador'},{t:'Visitas',n:1},{t:'Buscaram',n:1},{t:'% que buscou',n:1},{t:'Buscas',n:1},{t:'Pediram rota',n:1},{t:'Buscas sem loja 10 km',n:1},{t:'Principais cidades'}],
-    inf.map(x=>[x.n,nf.format(x.vis),nf.format(x.bus),pct(x.bus,x.vis),nf.format(x.nb),nf.format(x.rot),nf.format(x.sem),x.cid||'—']));
 
   // origem e campanha
   tabela($('tCamp'),[{t:'Origem'},{t:'Campanha'},{t:'Buscas',n:1},{t:'Sem loja 10 km',n:1},{t:'Cliques em rota',n:1}],
@@ -247,7 +253,7 @@ function slug(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowe
 function link(){const n=slug($('gNome').value),p=$('gProd').value;const base=location.origin+location.pathname.replace(/admin\/?(index\.html)?$/,'');$('gLink').textContent=n?base+'?i='+n+(p?'#'+p:''):'';return $('gLink').textContent}
 $('gNome').addEventListener('input',link);$('gProd').addEventListener('change',link);
 $('gCopia').onclick=()=>{const l=link();if(!l)return;navigator.clipboard.writeText(l).then(()=>{$('gCopia').textContent='Copiado';setTimeout(()=>$('gCopia').textContent='Copiar link',1500)}).catch(()=>{})};
-$('csvInf').onclick=()=>baixa('influenciadores.csv',[['influenciador','visitas','pessoas_que_buscaram','buscas','pessoas_que_pediram_rota','buscas_sem_loja_10km','principais_cidades']].concat((window.__inf||[]).map(x=>[x.n,x.vis,x.bus,x.nb,x.rot,x.sem,x.cid])));
+$('csvInf').onclick=()=>baixa('influenciadores.csv',[['posicao','quem_trouxe','visitas','percentual_das_visitas','pessoas_que_buscaram','buscas','pessoas_que_pediram_rota','buscas_sem_loja_10km','principais_cidades']].concat((window.__inf||[]).map(x=>[x.pos,x.n,x.vis,(100*x.part).toFixed(1).replace('.',','),x.bus,x.nb,x.rot,x.sem,x.cid])));
 
 /* exportação */
 function baixa(nome,linhas){const csv='﻿'+linhas.map(l=>l.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=el('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.append(a);a.click();a.remove()}
