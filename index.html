@@ -54,7 +54,8 @@ h1 em{font-style:normal;color:var(--ouro-2)}
 .prod i{position:absolute;top:-9px;right:-7px;width:28px;height:28px;border-radius:50%;background:var(--branco);border:2px solid var(--linha);display:grid;place-items:center;font-style:normal;font-weight:700;color:transparent;font-size:15px}
 .prod[aria-pressed="true"]{border-color:var(--ouro);box-shadow:0 0 0 3px rgba(201,149,44,.22)}
 .prod[aria-pressed="true"] i{background:var(--ouro);border-color:var(--ouro);color:#fff}
-.prod[aria-pressed="false"]{opacity:.62}
+.prods.filtra .prod[aria-pressed="false"]{opacity:.55}
+.dicaProd{margin:10px 0 0;font-size:13.5px;color:var(--suave)}
 .onde{display:grid;gap:10px}
 .campo{position:relative}
 .campo input{width:100%;height:58px;border:2px solid var(--linha);border-radius:16px;background:var(--papel);padding:0 16px;font-size:18px}
@@ -71,8 +72,9 @@ h1 em{font-style:normal;color:var(--ouro-2)}
 <main class="wrap">
 <form class="busca" id="f" autocomplete="off">
   <div>
-    <div class="passo"><b id="rp">Escolha os produtos</b><button type="button" class="todos" id="todos">Todos os produtos</button></div>
+    <div class="passo"><b id="rp">Qual produto você procura?</b><button type="button" class="todos" id="todos">Todos os produtos</button></div>
     <div class="prods" id="prods" role="group" aria-labelledby="rp"></div>
+    <p class="dicaProd" id="dicaProd"></p>
   </div>
   <div class="onde">
     <div class="passo" style="margin:0"><b><label for="cep">Onde você está?</label></b></div>
@@ -193,21 +195,21 @@ const UTM=(()=>{let u={};try{u=JSON.parse(guarda.get('km_u')||'{}')}catch(e){}
   guarda.set('km_u',JSON.stringify(u));return u})();
 function envia(o){try{fetch(REG,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({s:SES,us:UTM.source||'',um:UTM.medium||'',uc:UTM.campaign||'',uo:UTM.content||'',ut:UTM.term||'',o:UTM.o},o))}).catch(()=>{})}catch(e){}}
 if(!guarda.get('km_v')){guarda.set('km_v','1');envia({t:'clique',l:'(visita)',v:'visita'})}
-function registraBusca(L){const lat=+origem.lat.toFixed(2),lng=+origem.lng.toFixed(2),p=[...sel].sort().join(',');const k=lat+'|'+lng+'|'+p;
+function registraBusca(L){const lat=+origem.lat.toFixed(2),lng=+origem.lng.toFixed(2),p=(sel.size?[...sel]:TODOS).sort().join(',');const k=lat+'|'+lng+'|'+p;
   let ja=[];try{ja=JSON.parse(guarda.get('km_j')||'[]')}catch(e){} if(ja.includes(k))return;ja.push(k);guarda.set('km_j',JSON.stringify(ja.slice(-40)));
   const n=L.length?L[0].d:null;
   envia({t:'busca',m:origem.m||'',c:origem.cid||'',uf:origem.uf||'',cep5:origem.cep5||'',lat,lng,p,r:raio,t5:n!=null&&n<=5,t10:n!=null&&n<=10,t20:n!=null&&n<=20,km:n==null?'':+n.toFixed(1)})}
-let sel=new Set(TODOS),origem=null,raio=D.defaultRadiusKm||10,soTodos=false,limite=PASSO,vistos=[];
+let sel=new Set(),origem=null,raio=D.defaultRadiusKm||10,soTodos=false,limite=PASSO,vistos=[];
 
 /* produtos */
 const pb=$('prods');
 P.forEach(p=>{const b=el('button','prod');b.type='button';b.dataset.s=p.slug;b.append(el('i','','✓'));
   const f=el('span','foto'),im=el('img');im.src=p.slug+'.webp';im.alt='Embalagem '+p.name+' '+p.weight;im.loading='eager';im.onerror=()=>{f.hidden=true};f.append(im);b.append(f);
   const d=el('span');d.append(el('b','',p.name),el('small','',p.weight));b.append(d);
-  b.onclick=()=>{sel.has(p.slug)?sel.delete(p.slug):sel.add(p.slug);if(!sel.size)sel=new Set(TODOS);pinta();if(origem)mostra()};pb.append(b)});
-$('todos').onclick=()=>{sel=new Set(TODOS);pinta();if(origem)mostra()};
-function pinta(){pb.querySelectorAll('.prod').forEach(b=>b.setAttribute('aria-pressed',sel.has(b.dataset.s)));$('todos').setAttribute('aria-pressed',sel.size===P.length)}
-function rota(){const h=location.hash.replace('#','');sel=new Set(TODOS.includes(h)?[h]:TODOS);pinta()}
+  b.onclick=()=>{sel.has(p.slug)?sel.delete(p.slug):sel.add(p.slug);if(sel.size<2){soTodos=false;$('soTodos').checked=false}pinta();if(origem)mostra()};pb.append(b)});
+$('todos').onclick=()=>{sel=new Set();soTodos=false;$('soTodos').checked=false;pinta();if(origem)mostra()};
+function pinta(){pb.classList.toggle('filtra',sel.size>0);pb.querySelectorAll('.prod').forEach(b=>b.setAttribute('aria-pressed',sel.has(b.dataset.s)));$('todos').setAttribute('aria-pressed',sel.size===0);$('dicaProd').textContent=sel.size?'Mostrando lojas com '+(sel.size>1?'os produtos marcados.':'o produto marcado.'):'Mostrando lojas com qualquer um dos produtos. Toque em um produto para filtrar.'}
+function rota(){const h=location.hash.replace('#','');sel=new Set(TODOS.includes(h)?[h]:[]);pinta()}
 rota();addEventListener('hashchange',()=>{rota();if(origem)mostra()});
 
 /* cidade */
@@ -257,9 +259,9 @@ $('soTodos').onchange=e=>{soTodos=e.target.checked;limite=PASSO;mostra()};
 $('mais').onclick=()=>{limite+=PASSO;mostra()};
 
 function mostra(){
-  const want=[...sel];
+  const want=sel.size?[...sel]:TODOS.slice(),filtrando=sel.size>0;
   const L=S.filter(s=>s.lat!=null).map(s=>({s,d:Math.max(km(origem,s),s.prec==='cidade'?3:0),n:want.filter(w=>s.products.includes(w)).length}))
-    .filter(x=>soTodos&&want.length>1?x.n===want.length:x.n>0).sort((a,b)=>a.d-b.d);
+    .filter(x=>filtrando&&soTodos&&want.length>1?x.n===want.length:x.n>0).sort((a,b)=>a.d-b.d);
   registraBusca(L);
   let lista=L.filter(x=>x.d<=raio),av='';
   if(!L.length){av='Ainda não encontramos lojas com essa combinação de produtos. Experimente marcar menos produtos.'}
@@ -268,7 +270,7 @@ function mostra(){
   $('res').hidden=false;
   $('sub').textContent=origem.aprox?('Distâncias aproximadas, calculadas a partir do centro de '+origem.aprox+'.'):'Distâncias aproximadas, em linha reta.';
   rb.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===raio));
-  $('so').hidden=want.length<2;
+  $('so').hidden=sel.size<2;
   $('aviso').hidden=!av;$('aviso').textContent=av;
   vistos=lista.slice(0,limite);$('mais').hidden=lista.length<=limite;
   const ol=$('lista');ol.textContent='';vistos.forEach(x=>ol.append(cartao(x)));
